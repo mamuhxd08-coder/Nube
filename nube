@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MaNube</title>
+  <style>
+    :root{
+      --vino:#8B0000;
+      --morado:#4b006e;
+      --morado-osc:#32004d;
+      --rojo:#e10600;
+      --negro:#121212;
+      --gris:#2a2a2a;
+      --blanco:#ffffff;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,'Helvetica Neue',Arial;
+      background: var(--negro);
+      color: var(--blanco);
+    }
+    header{
+      background: linear-gradient(90deg,var(--vino),var(--morado));
+      padding: 1rem 1.25rem;
+      position: sticky; top:0;
+      border-bottom: 1px solid #000;
+      box-shadow: 0 4px 18px rgba(0,0,0,.35);
+    }
+    .brand{
+      display:flex;align-items:center;gap:.75rem;font-weight:700;font-size:1.4rem;
+    }
+    .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--rojo)}
+    main{max-width:920px;margin:0 auto;padding:24px 16px}
+    .card{
+      background: linear-gradient(180deg,#1c1c1c, #1a0f1f);
+      border:1px solid #2c0f1a;
+      border-radius:18px;
+      padding:16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+    input[type="text"]{
+      flex:1 1 240px;
+      background:#191919;color:#fff;border:1px solid #3a3a3a;
+      padding:.8rem 1rem;border-radius:12px;outline:none;
+    }
+    button{
+      background: linear-gradient(180deg, var(--morado), var(--morado-osc));
+      color:#fff;border:none;border-radius:12px;padding:.8rem 1.1rem;
+      cursor:pointer;font-weight:600;letter-spacing:.2px;
+      box-shadow: 0 6px 16px rgba(75,0,110,.35);
+    }
+    button.danger{ background: linear-gradient(180deg, #b00020, #7a0016); }
+    button.secondary{ background:#222;border:1px solid #3a3a3a;box-shadow:none }
+    button:active{ transform: translateY(1px) }
+    .progress-wrap{margin:14px 0 4px;}
+    .bar{width:100%;height:14px;background:#2a2a2a;border-radius:10px;overflow:hidden;border:1px solid #3a3a3a}
+    .fill{height:100%;width:0%;background: linear-gradient(90deg, var(--rojo), var(--vino));}
+    .muted{color:#cfcfcf;font-size:.95rem;opacity:.9}
+    ul{list-style:none;padding:0;margin:0}
+    li{
+      display:flex;justify-content:space-between;align-items:center;
+      padding:.65rem 1rem;border-bottom:1px dashed #3a3a3a;
+    }
+    .pill{font-size:.82rem;padding:.2rem .5rem;background:#26001f;border:1px solid #52003d;border-radius:999px}
+    .footer{
+      margin-top:20px;display:flex;gap:8px;flex-wrap:wrap;align-items:center
+    }
+    .tag{font-size:.75rem;background:#1d1d1d;border:1px solid #333;padding:.25rem .6rem;border-radius:999px;color:#ddd}
+    .hint{font-size:.85rem;color:#bbb;margin-top:10px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="dot"></span>MaNube – prototipo</div>
+  </header>
+  <main>
+    <div class="card">
+      <h2 style="margin:6px 0 12px">Tu espacio de almacenamiento gratuito (simulado)</h2>
+      <div class="row">
+        <input id="archivo" type="text" placeholder="Ej. evidencia.png" aria-label="Nombre del archivo">
+        <button onclick="subirArchivo()">Subir archivo</button>
+        <button class="secondary" onclick="generarDemo()">Añadir ejemplos</button>
+        <button class="danger" onclick="borrarTodo()">Eliminar todo</button>
+      </div>
+      <div class="progress-wrap">
+        <div class="bar"><div class="fill" id="fill"></div></div>
+        <div class="muted" id="espacio">Espacio usado: 0 MB de 2000 MB</div>
+      </div>
+      <div class="footer">
+        <span class="tag">Rojo • Morado oscuro • Vino • Negro • Blanco</span>
+        <span class="tag">Sin servidor</span>
+        <span class="tag">LocalStorage</span>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3 style="margin:6px 0 10px">Archivos subidos</h3>
+      <ul id="lista"></ul>
+      <div class="hint">Este prototipo guarda datos en tu navegador. Si borras caché/localStorage, se perderán.</div>
+    </div>
+  </main>
+
+  <script>
+    let archivos = JSON.parse(localStorage.getItem("archivos_manube")) || [];
+    const MAX = 2000; // 2 GB simulados (en MB)
+
+    function render(){
+      const lista = document.getElementById('lista');
+      lista.innerHTML = '';
+      let total = 0;
+      archivos.forEach((a, i)=>{
+        total += a.tamano;
+        const li = document.createElement('li');
+        li.innerHTML = \`<span>\${a.nombre}</span><span class="pill">\${a.tamano} MB</span>\`;
+        lista.appendChild(li);
+      });
+      const pct = Math.min(100, (total / MAX) * 100);
+      document.getElementById('fill').style.width = pct + '%';
+      document.getElementById('espacio').textContent = \`Espacio usado: \${total} MB de \${MAX} MB\`;
+      localStorage.setItem('archivos_manube', JSON.stringify(archivos));
+    }
+
+    function subirArchivo(){
+      const nombre = document.getElementById('archivo').value.trim();
+      if(!nombre){ alert('Ingresa un nombre de archivo'); return; }
+      const tam = Math.floor(Math.random()*91)+10; // 10–100 MB
+      const total = archivos.reduce((s,a)=>s+a.tamano,0);
+      if(total + tam > MAX){ alert('No hay suficiente espacio disponible.'); return; }
+      archivos.push({nombre, tamano: tam});
+      document.getElementById('archivo').value = '';
+      render();
+    }
+
+    function borrarTodo(){
+      if(confirm('¿Eliminar todos los archivos simulados?')){
+        archivos = [];
+        localStorage.removeItem('archivos_manube');
+        render();
+      }
+    }
+
+    function generarDemo(){
+      const ejemplos = ['foto_viaje.jpg','respaldo_tarea.pdf','video_corto.mp4','captura.png'];
+      ejemplos.forEach(n=>{
+        const tam = Math.floor(Math.random()*91)+10;
+        const total = archivos.reduce((s,a)=>s+a.tamano,0);
+        if(total + tam <= MAX){
+          archivos.push({nombre:n, tamano:tam});
+        }
+      });
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
